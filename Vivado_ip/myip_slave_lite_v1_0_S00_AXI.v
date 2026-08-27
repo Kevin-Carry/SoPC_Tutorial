@@ -3,6 +3,7 @@
 	module myip_slave_lite_v1_0_S00_AXI #
 	(
 		// Users to add parameters here
+		//新增DATA_WIDTH
         parameter integer C_M_GPIO_DATA_WIDTH	= 4,
 		// User parameters ends
 		// Do not modify the parameters beyond this line
@@ -14,6 +15,7 @@
 	)
 	(
 		// Users to add ports here
+		//新增3個ports
         input wire [C_M_GPIO_DATA_WIDTH - 1:0] gpio_i,
         output wire [C_M_GPIO_DATA_WIDTH - 1:0] gpio_o,
         output wire [C_M_GPIO_DATA_WIDTH - 1:0] gpio_t,
@@ -301,25 +303,32 @@
 	          end                                       
 	        end                                         
 	// Implement memory mapped register select and read logic generation
-	  assign S_AXI_RDATA = 	(axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h0) ? slv_reg0 :
-						(axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h1) ? slv_reg1 :
-						(axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h2) ? input_data_reg : 32'h0;
+	//記憶體映射讀取邏輯 (AXI Read Logic)
+	assign S_AXI_RDATA = (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h0) ? slv_reg0 :		//目前的 GPIO output data reg
+						 (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h1) ? slv_reg1 :		//目前的 GPIO data direction
+						 (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h2) ? input_data_reg : 32'h0;	// 目前的 GPIO input data reg
       // Add user logic here
       //offset 0: output data reg
       //offset 4: data direction(~tri state)
       //offset 8: input data reg
-      reg [C_M_GPIO_DATA_WIDTH - 1:0] input_data_reg;
-        
+
+	  //IOBUF
       //input block
+	  //讀取GPIO input
+	  reg [C_M_GPIO_DATA_WIDTH - 1:0] input_data_reg;
       always @(posedge S_AXI_ACLK) begin
           input_data_reg <= gpio_i;
-          
       end
         
       //output block
+	  // GPIO輸出
       assign gpio_o = slv_reg0[C_M_GPIO_DATA_WIDTH - 1:0];
-        
+
+	  
       //tri state block
+	  //三態緩衝器
+	  //T = 1：高阻抗 (High-Z)，作為輸入 (Input)。
+	  //T = 0：輸出致能，作為輸出 (Output)。
       assign gpio_t = ~slv_reg1[C_M_GPIO_DATA_WIDTH - 1:0];
         
         
