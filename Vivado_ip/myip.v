@@ -3,6 +3,7 @@
 	module myip #
 	(
 		// Users to add parameters here
+		//新增DATA_WIDTH
         parameter integer C_M_GPIO_DATA_WIDTH	= 4,
 		// User parameters ends
 		// Do not modify the parameters beyond this line
@@ -14,6 +15,7 @@
 	)
 	(
 		// Users to add ports here
+		//新增3個ports
         input wire [C_M_GPIO_DATA_WIDTH - 1:0] gpio_i,
         output wire [C_M_GPIO_DATA_WIDTH - 1:0] gpio_o,
         output wire [C_M_GPIO_DATA_WIDTH - 1:0] gpio_t,
@@ -46,7 +48,7 @@
 	);
 // Instantiation of Axi Bus Interface S00_AXI
 	myip_slave_lite_v1_0_S00_AXI # ( 
-	    .C_M_GPIO_DATA_WIDTH(C_M_GPIO_DATA_WIDTH),
+		.C_M_GPIO_DATA_WIDTH(C_M_GPIO_DATA_WIDTH), //新增DATA_WIDTH
 		.C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
 		.C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
 	) myip_slave_lite_v1_0_S00_AXI_inst (
@@ -71,9 +73,9 @@
 		.S_AXI_RRESP(s00_axi_rresp),
 		.S_AXI_RVALID(s00_axi_rvalid),
 		.S_AXI_RREADY(s00_axi_rready),
-		.gpio_i(gpio_i),
-	    .gpio_o(gpio_o),
-	    .gpio_t(gpio_t)
+		.gpio_i(gpio_i),	//新增ports
+	    .gpio_o(gpio_o),	//新增ports
+	    .gpio_t(gpio_t)		//新增ports
 	);
 
 	// Add user logic here
