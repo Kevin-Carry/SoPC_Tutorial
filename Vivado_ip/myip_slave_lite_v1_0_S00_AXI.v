@@ -312,7 +312,6 @@
       //offset 4: data direction(~tri state)
       //offset 8: input data reg
 
-	  //IOBUF
       //input block
 	  //讀取GPIO input
 	  reg [C_M_GPIO_DATA_WIDTH - 1:0] input_data_reg;
@@ -326,7 +325,6 @@
 
 	  
       //tri state block
-	  //三態緩衝器
 	  //T = 1：高阻抗 (High-Z)，作為輸入 (Input)。
 	  //T = 0：輸出致能，作為輸出 (Output)。
       assign gpio_t = ~slv_reg1[C_M_GPIO_DATA_WIDTH - 1:0];
