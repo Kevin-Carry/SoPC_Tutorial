@@ -5,7 +5,7 @@
 #include <xgpio.h>
 #include <xil_types.h>
 
-#define SPI_Slave_SELECT_0	0x00 //設定SS為低電位時選中slave
+#define SPI_Slave_SELECT_0	0x00 //選擇PS_SPI的SS_0當作Slave
 
 int SpiPsFlashPolledExample(XSpiPs *SpiInstancePtr, UINTPTR BaseAddress);
 
@@ -29,14 +29,14 @@ int main(void)
 	XGpio_DiscreteWrite(&io_0, 1, 0x65);
 
     int Status;
-	xil_printf("SPI PS Polled Example Test \r\n");
+	xil_printf("SPI PS Polled Example Test Start!\r\n");
     
 	Status = SpiPsFlashPolledExample(&SpiInstance, XPAR_XSPIPS_0_BASEADDR);
     
 	data_out = XGpio_DiscreteRead(&io_0, 1);//data out
     data_in = XGpio_DiscreteRead(&io_0, 2);	//data in
-    xil_printf("Data Out (CH1) in Hex: 0x%x \r\n", data_out);
-    xil_printf("Data In  (CH2) in Hex: 0x%x \r\n", data_in);
+    xil_printf("Slave -> Master (GPIO1) in Hex: 0x%x \r\n", data_out);
+    xil_printf("Master -> Slave (GPIO2) in Hex: 0x%x \r\n", data_in);
 
 	if (Status != XST_SUCCESS) {
 		xil_printf("SPI PS Polled Example Test Failed\r\n");
@@ -82,13 +82,15 @@ int SpiPsFlashPolledExample(XSpiPs *SpiInstancePtr, UINTPTR BaseAddress)
 	//創建一個空間，存取slave傳回來的data
 	ReadBuffer[0] = (u8)(0x00);
 	
-	//設定SS為低電位時選中slave
+	//PS_SPI 傳送Data
+	xil_printf("Send data: %x\r\n", WriteBuffer[0]);
+	//選擇PS_SPI的SS_0當作Slave
 	XSpiPs_SetSlaveSelect(SpiInstancePtr, SPI_Slave_SELECT_0);
 	
 	//SPI傳送data
 	XSpiPs_PolledTransfer(SpiInstancePtr, WriteBuffer, ReadBuffer, 1);
 	
-	xil_printf("Received Byte: %x\r\n", ReadBuffer[0]);
+	xil_printf("Received data: %x\r\n", ReadBuffer[0]);
 
 	return XST_SUCCESS;
 }
