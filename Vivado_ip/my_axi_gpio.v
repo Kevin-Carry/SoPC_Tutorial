@@ -21,7 +21,7 @@
         //新增ports (BTN)
         input wire [C_M_GPIO_DATA_WIDTH - 1:0] btn_gpio_i,
         //新增ports (SW)
-        input wire [C_M_GPIO_DATA_WIDTH - 1:0] sw_gpio_i,
+		input wire [C_M_GPIO_DATA_WIDTH - 3:0] sw_gpio_i,
         
 		// User ports ends
 		// Do not modify the ports beyond this line
