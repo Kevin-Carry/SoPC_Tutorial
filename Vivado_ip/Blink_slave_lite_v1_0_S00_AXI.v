@@ -302,7 +302,7 @@
 	                  end                                       
 	                else state_read <= state_read;                                       
 	              end                                       
-	       //新增LED port    endcase                                       
+	       endcase                                       
 	          end                                       
 	        end                                         
 	// Implement memory mapped register select and read logic generation
