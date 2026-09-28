@@ -1,3 +1,5 @@
+//This is for module
+//Rename to Blink.h
 #include <linux/ioctl.h>
 #define DEVICE_NAME "/dev/blink_Dev"
 #define MAGIC_NUM 'd'
