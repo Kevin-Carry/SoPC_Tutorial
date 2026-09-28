@@ -1,0 +1,5 @@
+#include <linux/ioctl.h>
+#define DEVICE_NAME "/dev/blink_Dev"
+#define MAGIC_NUM 'd'
+#define IOCTL_ON_LED _IOW(MAGIC_NUM, 0, char)
+#define IOCTL_STOP_LED _IOW(MAGIC_NUM, 1, char)
