@@ -1,60 +1,73 @@
 #include <stdio.h>
 #include "platform.h"
 #include "xil_printf.h"
-#include "xil_io.h"         // 提供 Xil_Out32 直接讀寫硬體暫存器的功能
-#include "xparameters.h"    // 提供 Vivado 硬體匯出時自動產生的硬體位址定義
+#include "xil_io.h"         
+#include "xparameters.h"    
+#include "sleep.h"          
+#include "xuartps_hw.h"     // 新增：提供直接存取 UART 狀態與緩衝區的巨集
 
-// 如果 xparameters.h 中沒有這個巨集，您可以自行定義您的自訂 IP 基底位址
-// #define MY_IP_BASEADDR 0x43C00000 
+#define GPIO_LED_OFFSET 0
+#define GPIO_BTN_OFFSET 4
+#define GPIO_SW_OFFSET 8
 
 int main()
 {
-	s8 Ch;
-	int exitflag = 1;
+    u8 Ch; // 注意：XUartPs_ReadReg 回傳的是無號 8 位元
+    u32 button_data = 0;
+    u32 switch_data = 0;
 
     print("################################ \n\r");
-    print("      Blink LED Application (PS Direct Write) \n\r");
+    print(" Continuous GPIO & Blink LED    \n\r");
     print("################################ \n\r");
+    print("Press '1' to Turn ON LED \n\r");
+    print("Press '0' to Turn OFF LED \n\r");
+    print("Press 'q' to Quit program \n\r");
+    print("-------------------------------- \n\r");
 
-   	while (exitflag)
-   	{
-   		print("************************************************ \n\r");
-   		print("Press '1' to Start Blink LED TEST \n\r");
-   		print("Press '0' to Stop Blink LED TEST \n\r");
-   		print("************************************************ \n\r");
+    // 進入無窮迴圈，同時執行「讀取 GPIO」與「偵測 UART 輸入」
+    while(1) 
+    {
+        // 1. 持續讀取並顯示 SW 與 BTN 狀態
+        button_data = Xil_In32(XPAR_MY_AXI_GPIO_0_BASEADDR + GPIO_BTN_OFFSET);
+        switch_data = Xil_In32(XPAR_MY_AXI_GPIO_0_BASEADDR + GPIO_SW_OFFSET);
+        
+        // 使用 \r 讓游標回到行首，實現動態更新畫面而不洗版
+        xil_printf("Current SW: %u | BTN: %u \r", switch_data, button_data);
 
-   		Ch = inbyte();
-   		xil_printf("Choice  :: %c \n\r", Ch);
+        // 2. 非阻塞式偵測 UART (鍵盤) 是否有收到資料
+        // STDIN_BASEADDRESS 預設定義在 xparameters.h 中，指向 PS 的 UART0 或 UART1
+        if (XUartPs_IsReceiveData(STDIN_BASEADDRESS)) 
+        {
+            // 如果接收緩衝區不為空，立刻將資料讀取出來
+            Ch = XUartPs_ReadReg(STDIN_BASEADDRESS, XUARTPS_FIFO_OFFSET);
 
-   		if(Ch == '1')
-   		{
-            // 使用 Xil_Out32 直接透過 PS 的 AXI 介面寫入 32-bit 資料
-            // 參數 1: 目標暫存器位址 (基底位址 + 偏移量，這裡偏移量為 0)
-            // 參數 2: 欲寫入的數值 (1 代表啟動)
-   			Xil_Out32(XPAR_BLINK_0_BASEADDR, 1);
-            
-            // 另一種純 C 語言指標的寫法 (與 Xil_Out32 效果相同)：
-            // *(volatile u32 *)(XPAR_BLINK_0_S00_AXI_BASEADDR) = 1;
-            
-   			exitflag = 1;
-   		}
-   		else if (Ch == '0')
-   		{
-            // 寫入數值 0 代表停止
-   			Xil_Out32(XPAR_BLINK_0_BASEADDR, 0);
-   			exitflag = 1;
-   		}
-   		else
-   		{
-   			exitflag = 0;
-   		}
-   	}
+            if (Ch == '1') 
+            {
+                // 寫入 1 點亮 LED
+                Xil_Out32(XPAR_BLINK_0_BASEADDR, 1);
+                xil_printf("\033[2K\rLED ON! \n\r");
+            } 
+            else if (Ch == '0') 
+            {
+                // 寫入 0 關閉 LED
+                Xil_Out32(XPAR_BLINK_0_BASEADDR, 0);
+                xil_printf("\033[2K\rLED OFF! \n\r");
+            } 
+            else if (Ch == 'q') 
+            {
+                // 收到 'q' 則打破迴圈結束程式
+                print("\033[2K\r\n\rQuitting program...\n\r");
+                break; 
+            }
+        }
+        
+        // 3. 延遲 100,000 微秒 (0.1秒)，保護終端機免於因資料更新過快而崩潰
+        usleep(100000); 
+    }
 
-   	print("################################ \n\r");
-   	print("      Bye Blink LED Application  \n\r");
-   	print("################################ \n\r");
-
-    print("Successfully ran Blink LED application\n\r");
+    print("################################ \n\r");
+    print("Bye Blink LED Application  \n\r");
+    print("################################ \n\r");
 
     return 0;
 }
