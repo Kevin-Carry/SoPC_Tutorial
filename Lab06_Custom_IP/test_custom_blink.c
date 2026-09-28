@@ -4,7 +4,7 @@
 #include "xil_io.h"         
 #include "xparameters.h"    
 #include "sleep.h"          
-#include "xuartps_hw.h"     // 新增：提供直接存取 UART 狀態與緩衝區的巨集
+#include "xuartps_hw.h"
 
 #define GPIO_LED_OFFSET 0
 #define GPIO_BTN_OFFSET 4
@@ -12,7 +12,7 @@
 
 int main()
 {
-    u8 Ch; // 注意：XUartPs_ReadReg 回傳的是無號 8 位元
+    u8 Ch;
     u32 button_data = 0;
     u32 switch_data = 0;
 
