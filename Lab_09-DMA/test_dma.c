@@ -20,20 +20,16 @@ XAxiDma dma;
 XGpio gpio;         
 XScuGic intc;       
 
-// ==========================================
-// 宣告傳輸用的緩衝區 (Buffer)
-// ==========================================
-// dma_out (發送來源：CPU 寫入按鈕值 -> DDR -> DMA 讀走)
+// dma_out (CPU 寫入按鈕值 -> DDR -> DMA 讀走)
 u32 dma_out[32] ;  
 
-// dma_in (接收目的地：DMA 寫入 -> DDR -> CPU 讀出寫入 LED)
+// dma_in (DMA 寫入 -> DDR -> CPU 讀出寫入 LED)
 u32 dma_in[32] ; 
 
 volatile int BtnPressed = 0;  
 
 // ==========================================
-// 1. DDR -> DMA 中斷 
-// 官方巨集：XAXIDMA_DMA_TO_DEVICE (發送端)
+// 1. DDR -> DMA 中斷 (輸出文字)
 // ==========================================
 static void DdrToDmaIntrHandler(void *Callback) {
     XAxiDma *AxiDmaInst = (XAxiDma *)Callback;
@@ -54,8 +50,7 @@ static void DdrToDmaIntrHandler(void *Callback) {
 }
 
 // ==========================================
-// 2. DMA -> DDR 中斷 
-// 官方巨集：XAXIDMA_DEVICE_TO_DMA (接收端)
+// 2. DMA -> DDR 中斷 (輸出文字+寫入DDR+點亮 LED)
 // ==========================================
 static void DmaToDdrIntrHandler(void *Callback) {
     XAxiDma *AxiDmaInst = (XAxiDma *)Callback;
@@ -84,7 +79,7 @@ static void DmaToDdrIntrHandler(void *Callback) {
 }
 
 // ==========================================
-// 3. GPIO 中斷 (按鈕觸發：負責啟動 DMA)
+// 3. GPIO 中斷 (讀按鈕+啟動 DMA)
 // ==========================================
 static void GpioIntrHandler(void *Callback) {
     XGpio *GpioInst = (XGpio *)Callback;
@@ -105,9 +100,9 @@ static void GpioIntrHandler(void *Callback) {
     xil_printf("[GPIO 中斷] 正在啟動 DMA 搬運...\r\n");
 
     // 3. 啟動 DMA
-    // 接收端：讓硬體寫入 dma_in (DEVICE_TO_DMA)
+    // 讓硬體寫入 dma_in (DEVICE_TO_DMA)
     XAxiDma_SimpleTransfer(&dma, (UINTPTR)dma_in, 64, XAXIDMA_DEVICE_TO_DMA); 
-    // 發送端：讓data從 dma_out 讀出 (DMA_TO_DEVICE)
+    // 讓data從 dma_out 讀出 (DMA_TO_DEVICE)
     XAxiDma_SimpleTransfer(&dma, (UINTPTR)dma_out, 64, XAXIDMA_DMA_TO_DEVICE); 
 
     BtnPressed = 1; 
@@ -182,10 +177,13 @@ int main()
             BtnPressed = 0;
             xil_printf("\r\n[MAIN] 按鈕已放開，系統重新回到計數狀態...\r\n");
             
+            //放開btn時也會觸發中斷，所以再清除一次中斷flag
             XGpio_InterruptClear(&gpio, XGPIO_IR_CH2_MASK);
+            //放開時才開啟中斷
             XGpio_InterruptEnable(&gpio, XGPIO_IR_CH2_MASK);
             
         } else {
+            // 計數器++
             background_counter++;
             xil_printf("[CPU 背景任務] 目前計數值: %d\r\n", background_counter);
             usleep(1000000); 
