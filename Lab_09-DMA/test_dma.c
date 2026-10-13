@@ -69,7 +69,7 @@ static void DmaToDdrIntrHandler(void *Callback) {
         xil_printf("[DMA -> DDR 中斷] DMA 已成功將資料寫回 DDR (dma_in)！\r\n");
 
         // 強迫 CPU 放棄 Cache，去 DDR 抓取 dma_in 的最新資料
-        Xil_DCacheInvalidateRange((UINTPTR)dma_in, 64);
+        Xil_DCacheInvalidateRange((UINTPTR)dma_in, 32);
         
         // 從 dma_in 讀取接收到的數值並點亮 LED
         u32 led_val = *dma_in;
@@ -94,16 +94,16 @@ static void GpioIntrHandler(void *Callback) {
     *dma_out = BtnValue;
     
     // 2. 將 Cache 刷入 DDR，確保 DMA 等一下來讀 dma_out 的時候是最新的
-    Xil_DCacheFlushRange((UINTPTR)dma_out, 64);
-    Xil_DCacheFlushRange((UINTPTR)dma_in, 64);
+    Xil_DCacheFlushRange((UINTPTR)dma_out, 32);
+    Xil_DCacheFlushRange((UINTPTR)dma_in, 32);
 
     xil_printf("[GPIO 中斷] 正在啟動 DMA 搬運...\r\n");
 
     // 3. 啟動 DMA
     // 讓硬體寫入 dma_in (DEVICE_TO_DMA)
-    XAxiDma_SimpleTransfer(&dma, (UINTPTR)dma_in, 64, XAXIDMA_DEVICE_TO_DMA); 
+    XAxiDma_SimpleTransfer(&dma, (UINTPTR)dma_in, 32, XAXIDMA_DEVICE_TO_DMA); 
     // 讓data從 dma_out 讀出 (DMA_TO_DEVICE)
-    XAxiDma_SimpleTransfer(&dma, (UINTPTR)dma_out, 64, XAXIDMA_DMA_TO_DEVICE); 
+    XAxiDma_SimpleTransfer(&dma, (UINTPTR)dma_out, 32, XAXIDMA_DMA_TO_DEVICE); 
 
     BtnPressed = 1; 
     XGpio_InterruptClear(GpioInst, XGPIO_IR_CH2_MASK);
