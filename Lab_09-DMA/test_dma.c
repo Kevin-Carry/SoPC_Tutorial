@@ -31,12 +31,9 @@ volatile int TF_busy = 0;
 static void DdrToDmaIntrHandler(void *DmaInstanceRef) {
     XAxiDma *AxiDmaInst = (XAxiDma *)DmaInstanceRef;
     
-    // 獲取中斷狀態並確認 (Acknowledge) 中斷，告訴硬體「我收到中斷了」
+    // 獲取並確認DMA中斷狀態
     u32 IrqStatus = XAxiDma_IntrGetIrq(AxiDmaInst, XAXIDMA_DMA_TO_DEVICE);
     XAxiDma_IntrAckIrq(AxiDmaInst, IrqStatus, XAXIDMA_DMA_TO_DEVICE);
-
-    //如果沒有任何相關中斷發生，則直接返回
-    if (!(IrqStatus & XAXIDMA_IRQ_ALL_MASK)) return;
     
     //檢查是否發生錯誤中斷
     if (IrqStatus & XAXIDMA_IRQ_ERROR_MASK) {
@@ -58,7 +55,7 @@ static void DmaToDdrIntrHandler(void *DmaInstanceRef) {
 
     XAxiDma *AxiDmaInst = (XAxiDma *)DmaInstanceRef;
     
-    // 獲取並確認DMA中斷狀態
+    // 獲取並確認DMA中斷狀態?
     u32 IrqStatus = XAxiDma_IntrGetIrq(AxiDmaInst, XAXIDMA_DEVICE_TO_DMA);
     XAxiDma_IntrAckIrq(AxiDmaInst, IrqStatus, XAXIDMA_DEVICE_TO_DMA);
     
@@ -115,8 +112,6 @@ static void GpioIntrHandler(void *GpioInstanceRef) {
 
     //把 Cache 的資料放進 DDR
     Xil_DCacheFlushRange((UINTPTR)&dma_out, 4);
-    
-    // (可選) 在啟動 DMA 接收前，先把接收端 Cache 也 Flush，確保環境乾淨
     Xil_DCacheFlushRange((UINTPTR)&dma_in, 4);
 
     //DMA 傳輸
