@@ -24,7 +24,10 @@ u32 dma_out;
 // dma_in (DMA 寫入 -> DDR -> CPU 讀出寫入 LED)
 u32 dma_in;
 
-volatile int BtnPressed = 0;  
+//BTN數值
+volatile int BtnPressed = 0;
+//DMA 傳輸狀態(傳輸=1，空閒=0)
+volatile int TF_busy = 0;  
 
 // ==========================================
 // 1. DDR -> DMA 中斷 (發送端)
@@ -44,7 +47,6 @@ static void DdrToDmaIntrHandler(void *Callback) {
     
     if (IrqStatus & XAXIDMA_IRQ_IOC_MASK) {
         xil_printf("[DDR -> DMA 中斷] DMA 已成功從 DDR 讀走資料！\r\n");
-
     }
 }
 
@@ -65,8 +67,16 @@ static void DmaToDdrIntrHandler(void *Callback) {
     }
     
     if (IrqStatus & XAXIDMA_IRQ_IOC_MASK) {
-        xil_printf("[DMA -> DDR 中斷] DMA 已成功將資料寫回 DDR！\r\n");
+        // 5. 接收端 invalidate，強迫 CPU 捨棄舊 Cache 去 DDR 讀取新資料
+        Xil_DCacheInvalidateRange((UINTPTR)&dma_in, 4);   
+        // 6. 從 dma_in 讀取最新的接收數值
+        u32 led_val = dma_in;
+        // 點亮 LED
+        XGpio_DiscreteWrite(&gpio, 1, led_val);
+        xil_printf("[DMA -> DDR 中斷] DMA 已成功將資料寫回 DDR！\r\n");  
     }
+
+    TF_busy = 0;
 }
 
 // ==========================================
@@ -76,6 +86,17 @@ static void GpioIntrHandler(void *Callback) {
     XGpio *GpioInst = (XGpio *)Callback;
 
     XGpio_InterruptClear(GpioInst, XGPIO_IR_CH2_MASK);
+
+    //檢測DMA傳輸狀態
+    if(TF_busy){
+        //傳輸中，GPIO中斷不做事
+        return;
+    }
+    else{
+        //
+        TF_busy = 1;
+    }
+
     u32 BtnValue = XGpio_DiscreteRead(GpioInst, 2);
 
     // 1. CPU 將資料寫入發送來源
@@ -88,19 +109,6 @@ static void GpioIntrHandler(void *Callback) {
     // 3. 啟動 DMA
     XAxiDma_SimpleTransfer(&dma, (UINTPTR)&dma_in, 4, XAXIDMA_DEVICE_TO_DMA);
     XAxiDma_SimpleTransfer(&dma, (UINTPTR)&dma_out, 4, XAXIDMA_DMA_TO_DEVICE);  
-    
-    // 4. 啟動 DMA
-    while (XAxiDma_Busy(&dma, XAXIDMA_DEVICE_TO_DMA));//等待 DMA 傳輸完成
-    while (XAxiDma_Busy(&dma, XAXIDMA_DMA_TO_DEVICE));//等待 DMA 傳輸完成
-
-    // 5. 接收端 invalidate，強迫 CPU 捨棄舊 Cache 去 DDR 讀取新資料
-    Xil_DCacheInvalidateRange((UINTPTR)&dma_in, 4);   
-    
-    // 6. 從 dma_in 讀取最新的接收數值
-    u32 led_val = dma_in;
-
-    // 點亮 LED
-    XGpio_DiscreteWrite(&gpio, 1, led_val);
 }
 
 // ==========================================
