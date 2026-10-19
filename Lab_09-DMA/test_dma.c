@@ -65,6 +65,8 @@ static void DmaToDdrIntrHandler(void *DmaInstanceRef) {
     // 檢查是否有錯誤發生
     if (IrqStatus & XAXIDMA_IRQ_ERROR_MASK) {
         xil_printf("[DMA -> DDR 中斷] DMA 寫回 DDR 時發生錯誤！\r\n");
+        //發生錯誤時也將 Busy 狀態清除
+        TF_busy = 0;
         return;
     }
     
