@@ -124,38 +124,29 @@ static void GpioIntrHandler(void *GpioInstanceRef) {
 // 中斷系統初始化設定
 // ==========================================
 int SetupInterruptSystem(XScuGic *IntcInstancePtr, XAxiDma *AxiDmaPtr, XGpio *GpioPtr) {
-    // 1. 查找硬體設計中 GIC 的設定參數
     XScuGic_Config *IntcConfig = XScuGic_LookupConfig(XPAR_SCUGIC_SINGLE_DEVICE_ID);
     if (!IntcConfig) return XST_FAILURE;
     
-    // 2. 初始化 GIC
     int Status = XScuGic_CfgInitialize(IntcInstancePtr, IntcConfig, IntcConfig->CpuBaseAddress);
     if (Status != XST_SUCCESS) return XST_FAILURE;
 
-    // 3. 初始化並註冊 ARM 處理器的例外處理機制 (Exception)
     Xil_ExceptionInit();
     Xil_ExceptionRegisterHandler(XIL_EXCEPTION_ID_INT, (Xil_ExceptionHandler)XScuGic_InterruptHandler, IntcInstancePtr);
 
-    // 4. 將特定硬體的中斷 ID 與我們撰寫的 Handler 綁定，並傳遞硬體指標 (AxiDmaPtr / GpioPtr) 作為參數
     XScuGic_Connect(IntcInstancePtr, INTR_ID_DDR_TO_DMA, (Xil_InterruptHandler)DdrToDmaIntrHandler, AxiDmaPtr);
     XScuGic_Connect(IntcInstancePtr, INTR_ID_DMA_TO_DDR, (Xil_InterruptHandler)DmaToDdrIntrHandler, AxiDmaPtr);
     XScuGic_Connect(IntcInstancePtr, INTR_ID_GPIO,       (Xil_InterruptHandler)GpioIntrHandler,     GpioPtr);
 
-    // 5. 告訴中斷控制器 (GIC) 開始監聽這三個中斷來源
     XScuGic_Enable(IntcInstancePtr, INTR_ID_DDR_TO_DMA);
     XScuGic_Enable(IntcInstancePtr, INTR_ID_DMA_TO_DDR);
     XScuGic_Enable(IntcInstancePtr, INTR_ID_GPIO);
 
-    // 6. 在周邊裝置 (DMA 和 GPIO) 的暫存器層級中啟用中斷
-    // 啟用 DMA 發送與接收的「完成 (IOC)」及「錯誤 (ERROR)」中斷
     XAxiDma_IntrEnable(AxiDmaPtr, XAXIDMA_IRQ_IOC_MASK | XAXIDMA_IRQ_ERROR_MASK, XAXIDMA_DMA_TO_DEVICE);
     XAxiDma_IntrEnable(AxiDmaPtr, XAXIDMA_IRQ_IOC_MASK | XAXIDMA_IRQ_ERROR_MASK, XAXIDMA_DEVICE_TO_DMA);
     
-    // 啟用 GPIO 通道 2 (按鈕) 的中斷，並開啟 GPIO 全局中斷
     XGpio_InterruptEnable(GpioPtr, XGPIO_IR_CH2_MASK);
     XGpio_InterruptGlobalEnable(GpioPtr);
 
-    // 7. 啟動 ARM 處理器接收中斷的總開關
     Xil_ExceptionEnable();
     return XST_SUCCESS;
 }
