@@ -104,7 +104,7 @@ int InitVDMA(void)
     ReadCfg.VertSizeInput      = IMAGE_HEIGHT;
     ReadCfg.HoriSizeInput      = IMAGE_WIDTH * PIXEL_BYTES;
     ReadCfg.Stride             = IMAGE_WIDTH * PIXEL_BYTES;
-    ReadCfg.EnableCircularBuf  = 0;
+    ReadCfg.EnableCircularBuf  = 1;
 
     Status = XAxiVdma_DmaConfig(&VdmaInstance, XAXIVDMA_READ, &ReadCfg);
     if (Status != XST_SUCCESS) { xil_printf("Read config failed: %d\r\n", Status); return XST_FAILURE; }
