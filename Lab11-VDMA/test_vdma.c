@@ -73,7 +73,7 @@ void FillRect(int idx, int x, int y, int w, int h, uint32_t color)
     }
 }
 
-// 等待 VDMA 完成一個 frame (用 IOC 旗標)，含逾時保護
+// 等待 VDMA 完成一個 frame
 void WaitFrameDone(void)
 {
     //對SR暫存器寫入0x1000清除狀態
