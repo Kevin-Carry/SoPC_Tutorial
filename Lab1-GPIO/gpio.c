@@ -21,11 +21,11 @@ int main()
    init_platform();
 
    while(1){
-      button_data = XGpio_DiscreteRead(&input, 1);	//get switch data
+      button_data = XGpio_DiscreteRead(&input, 1);	//get button data
 
-      XGpio_DiscreteWrite(&output, 1, button_data);	//write switch data to the LEDs
+      XGpio_DiscreteWrite(&output, 1, button_data);//write button data to the LEDs
 
-      switch_data = XGpio_DiscreteRead(&input, 2);	//get button data
+      switch_data = XGpio_DiscreteRead(&input, 2);	//get switch data
 
       //print message dependent on whether one or more buttons are pressed
       if(switch_data == 0b00){} //do nothing
