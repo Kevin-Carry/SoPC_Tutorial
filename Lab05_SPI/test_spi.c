@@ -25,16 +25,20 @@ int main(void)
     XGpio_SetDataDirection(&io_0, 1, 0x0);
 	//set GPIO2 input
     XGpio_SetDataDirection(&io_0, 2, 0xF);	
-    
+    //資料(0x65)放在GPIO1，當作slave要傳遞的資料
 	XGpio_DiscreteWrite(&io_0, 1, 0x65);
 
     int Status;
 	xil_printf("SPI PS Polled Example Test Start!\r\n");
-    
+
+	//SPI處理函式
 	Status = SpiPsFlashPolledExample(&SpiInstance, XPAR_XSPIPS_0_BASEADDR);
-    
-	data_out = XGpio_DiscreteRead(&io_0, 1);//data out
-    data_in = XGpio_DiscreteRead(&io_0, 2);	//data in
+
+	//Slave接收到的資料
+	data_out = XGpio_DiscreteRead(&io_0, 1);
+	//Slave傳送的資料
+    data_in = XGpio_DiscreteRead(&io_0, 2);
+	//顯示GPIO的資料
     xil_printf("Slave -> Master (GPIO1) in Hex: 0x%x \r\n", data_out);
     xil_printf("Master -> Slave (GPIO2) in Hex: 0x%x \r\n", data_in);
 
@@ -52,11 +56,12 @@ int SpiPsFlashPolledExample(XSpiPs *SpiInstancePtr, UINTPTR BaseAddress)
 	int Status;
 	XSpiPs_Config *SpiConfig;
 
-	//SPI初始化
+	//SPI設定初始化
 	SpiConfig = XSpiPs_LookupConfig(BaseAddress);
 	if (NULL == SpiConfig) {
 		return XST_FAILURE;
 	}
+	//SPI初始化
 	Status = XSpiPs_CfgInitialize(SpiInstancePtr, SpiConfig,
 				      SpiConfig->BaseAddress);
 	if (Status != XST_SUCCESS) {
