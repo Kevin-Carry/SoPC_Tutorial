@@ -1,6 +1,6 @@
-#include "xparameters.h"	/* SDK generated parameters */
+#include "xparameters.h"
 #include "xplatform_info.h"
-#include "xspips.h"		/* SPI device driver */
+#include "xspips.h"
 #include "xil_printf.h"
 #include <xgpio.h>
 #include <xil_types.h>
