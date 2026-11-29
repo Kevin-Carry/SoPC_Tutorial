@@ -24,7 +24,7 @@ int main()
     print("Press 'q' to Quit program \n\r");
     print("-------------------------------- \n\r");
 
-    // 進入無窮迴圈，同時執行「讀取 GPIO」與「偵測 UART 輸入」
+    // 進入無窮迴圈，執行「讀取 GPIO」與「偵測 UART 輸入」
     while(1) 
     {
         // 1. 持續讀取並顯示 SW 與 BTN 狀態
@@ -34,11 +34,11 @@ int main()
         // 使用 \r 讓游標回到行首，實現動態更新畫面而不洗版
         xil_printf("Current SW: %u | BTN: %u \r", switch_data, button_data);
 
-        // 2. 非阻塞式偵測 UART (鍵盤) 是否有收到資料
+        // 2. 偵測 UART (鍵盤) 是否有收到資料
         // STDIN_BASEADDRESS 預設定義在 xparameters.h 中，指向 PS 的 UART0 或 UART1
         if (XUartPs_IsReceiveData(STDIN_BASEADDRESS)) 
         {
-            // 如果接收緩衝區不為空，立刻將資料讀取出來
+            // 如果接收緩衝區有資料，立刻將資料讀取出來
             Ch = XUartPs_ReadReg(STDIN_BASEADDRESS, XUARTPS_FIFO_OFFSET);
 
             if (Ch == '1') 
